@@ -172,8 +172,16 @@
     gap: 22px;
     align-items: start;
   }
+  .cards-grid.masonry {
+    grid-auto-rows: 1px;
+    grid-auto-flow: dense;
+  }
   @media (max-width: 980px) {
     .cards-grid { grid-template-columns: 1fr; }
+    .cards-grid.masonry {
+      grid-auto-rows: auto;
+      grid-auto-flow: row;
+    }
   }
   .cards-grid .panel { margin-bottom: 0; }
 
@@ -3598,6 +3606,61 @@ setChatStatus('Not connected — complete the code exchange to chat', false);
 const CARD_ORDER_KEY = 'pelecard-toolbox-card-order';
 const cardsGrid = document.getElementById('cards-grid');
 
+// ---------- Masonry packing so shorter cards don't leave dead space ----------
+const MASONRY_ROW_PX = 1;
+let masonryLayouting = false;
+let masonryFrame = 0;
+
+function masonryColumnCount() {
+  const tracks = getComputedStyle(cardsGrid).gridTemplateColumns.split(' ').filter(Boolean);
+  return tracks.length;
+}
+
+function clearMasonrySpans() {
+  cardsGrid.classList.remove('masonry');
+  Array.from(cardsGrid.querySelectorAll(':scope > .panel[id]')).forEach(panel => {
+    panel.style.gridRowEnd = '';
+  });
+}
+
+function layoutMasonry() {
+  masonryLayouting = true;
+  const panels = Array.from(cardsGrid.querySelectorAll(':scope > .panel[id]'));
+
+  if (masonryColumnCount() < 2) {
+    clearMasonrySpans();
+    masonryLayouting = false;
+    return;
+  }
+
+  const rowGap = parseFloat(getComputedStyle(cardsGrid).rowGap) || 22;
+  const heights = panels.map(panel => (
+    panel.classList.contains('card-hidden') ? 0 : panel.getBoundingClientRect().height
+  ));
+
+  cardsGrid.classList.add('masonry');
+
+  panels.forEach((panel, index) => {
+    if (panel.classList.contains('card-hidden')) {
+      panel.style.gridRowEnd = '';
+      return;
+    }
+    const span = Math.max(1, Math.ceil((heights[index] + rowGap) / (MASONRY_ROW_PX + rowGap)));
+    const next = 'span ' + span;
+    if (panel.style.gridRowEnd !== next) panel.style.gridRowEnd = next;
+  });
+
+  masonryLayouting = false;
+}
+
+function scheduleMasonryLayout() {
+  if (masonryFrame) cancelAnimationFrame(masonryFrame);
+  masonryFrame = requestAnimationFrame(() => {
+    masonryFrame = 0;
+    layoutMasonry();
+  });
+}
+
 function saveCardOrder() {
   const order = Array.from(cardsGrid.querySelectorAll(':scope > .panel[id]')).map(p => p.id);
   localStorage.setItem(CARD_ORDER_KEY, JSON.stringify(order));
@@ -3616,6 +3679,7 @@ function applyCardOrder() {
 }
 
 applyCardOrder();
+scheduleMasonryLayout();
 
 // ---------- Show / hide cards ----------
 const CARD_VIS_KEY = 'pelecard-toolbox-hidden-cards';
@@ -3638,6 +3702,7 @@ function applyCardVisibility() {
   document.querySelectorAll('.panel[id]').forEach(panel => {
     panel.classList.toggle('card-hidden', hiddenCards.includes(panel.id));
   });
+  scheduleMasonryLayout();
 }
 
 const cardsMenuBtn = document.getElementById('cards-menu-btn');
@@ -3731,6 +3796,7 @@ Array.from(cardsGrid.querySelectorAll(':scope > .panel[id]')).forEach(panel => {
     if (target) {
       cardsGrid.insertBefore(panel, target);
       saveCardOrder();
+      scheduleMasonryLayout();
     }
     panel.classList.remove('dragging');
     clearDragOverStyles();
@@ -3741,6 +3807,16 @@ Array.from(cardsGrid.querySelectorAll(':scope > .panel[id]')).forEach(panel => {
   handle.addEventListener('pointerup', finishDrag);
   handle.addEventListener('pointercancel', finishDrag);
 });
+
+const masonryResizeObserver = new ResizeObserver(() => {
+  if (masonryLayouting) return;
+  scheduleMasonryLayout();
+});
+Array.from(cardsGrid.querySelectorAll(':scope > .panel[id]')).forEach(panel => {
+  masonryResizeObserver.observe(panel);
+});
+window.addEventListener('resize', scheduleMasonryLayout);
+scheduleMasonryLayout();
 </script>
 
 </body>
