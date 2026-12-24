@@ -1259,6 +1259,385 @@
     cursor: pointer;
   }
   #color-edit-reset:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ---------- Tamagotchi ---------- */
+  #tama-root {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    z-index: 70;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  #tama-fab {
+    width: 54px;
+    height: 54px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  #tama-fab:hover { border-color: var(--accent); }
+  .tama-fab-pip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: scale(0.42);
+    pointer-events: none;
+  }
+  #tama-panel {
+    width: min(260px, calc(100vw - 32px));
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    color: var(--text);
+  }
+  #tama-panel[hidden] { display: none; }
+  .tama-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .tama-head strong { font: 700 14px var(--font-display); }
+  #tama-close {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+  }
+  .tama-stage {
+    height: 222px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 10px;
+    padding-bottom: 12px;
+  }
+  .tama-thought {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    right: auto;
+    width: 132px;
+    height: 78px;
+    margin-left: -66px;
+    padding: 24px 18px 12px;
+    background: transparent;
+    filter:
+      drop-shadow(1px 0 0 var(--border))
+      drop-shadow(-1px 0 0 var(--border))
+      drop-shadow(0 1px 0 var(--border))
+      drop-shadow(0 -1px 0 var(--border))
+      drop-shadow(0 3px 6px rgba(0, 0, 0, 0.22));
+    z-index: 2;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px) scale(0.92);
+    pointer-events: none;
+    transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s;
+  }
+  .tama-thought.visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+  }
+  .tama-cloud-body,
+  .tama-cloud-puff,
+  .tama-thought-dot {
+    position: absolute;
+    background: color-mix(in srgb, var(--surface) 82%, white);
+    pointer-events: none;
+  }
+  .tama-cloud-body {
+    left: 14px;
+    right: 14px;
+    top: 22px;
+    bottom: 10px;
+    border-radius: 20px;
+  }
+  .tama-cloud-puff { border-radius: 50%; }
+  .tama-cloud-puff-a { width: 36px; height: 36px; left: 10px; top: 12px; }
+  .tama-cloud-puff-b { width: 48px; height: 48px; left: 40px; top: 0; }
+  .tama-cloud-puff-c { width: 34px; height: 34px; right: 12px; top: 14px; }
+  .tama-cloud-puff-d { width: 26px; height: 26px; left: 0; top: 28px; }
+  .tama-cloud-puff-e { width: 26px; height: 26px; right: 0; top: 30px; }
+  .tama-thought-dot { border-radius: 50%; }
+  .tama-thought-dot-a { width: 11px; height: 11px; left: 50%; margin-left: -5px; bottom: -2px; }
+  .tama-thought-dot-b { width: 7px; height: 7px; left: 50%; margin-left: -10px; bottom: -12px; }
+  #tama-thought-text {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    color: var(--text);
+    font: 11px/1.35 var(--font-body);
+    text-align: center;
+  }
+  .pip {
+    position: relative;
+    width: 86px;
+    height: 112px;
+    animation: pip-idle 2.4s ease-in-out infinite;
+  }
+  .pip-hat {
+    position: absolute;
+    left: 50%;
+    top: 4px;
+    width: 68px;
+    margin-left: -34px;
+    z-index: 3;
+  }
+  .pip-hat-crown {
+    height: 18px;
+    border-radius: 16px 16px 5px 5px;
+    background: linear-gradient(180deg, #5b66f0 0%, var(--accent) 100%);
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pip-hat-logo {
+    color: #fff;
+    font: 700 8px var(--font-display);
+    letter-spacing: -0.04em;
+    line-height: 1;
+    text-transform: lowercase;
+  }
+  .pip-hat-brim {
+    height: 7px;
+    margin: -1px -9px 0;
+    border-radius: 8px;
+    background: #2f38b8;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.12);
+  }
+  .pip-antenna {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 3px;
+    height: 12px;
+    margin-left: -1.5px;
+    background: var(--accent);
+    border-radius: 3px;
+    z-index: 4;
+  }
+  .pip-antenna::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    width: 9px;
+    height: 9px;
+    margin-left: -4.5px;
+    border-radius: 50%;
+    background: var(--pink);
+    box-shadow: 0 0 0 3px var(--pink-soft);
+  }
+  .pip-body {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 26px;
+    bottom: 0;
+    border-radius: 28px 28px 24px 24px;
+    background: linear-gradient(180deg, var(--accent) 0%, #3A45D8 100%);
+    box-shadow: inset 0 -8px 0 rgba(0,0,0,0.12);
+    overflow: hidden;
+  }
+  .pip-eye {
+    position: absolute;
+    top: 22px;
+    width: 12px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    animation: pip-blink 4.2s infinite;
+  }
+  .pip-eye.left { left: 16px; }
+  .pip-eye.right { right: 16px; }
+  .pip-eye::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 5px;
+    width: 5px;
+    height: 6px;
+    border-radius: 50%;
+    background: #12162A;
+  }
+  .pip-mouth {
+    position: absolute;
+    left: 50%;
+    top: 42px;
+    width: 16px;
+    height: 8px;
+    margin-left: -8px;
+    border-bottom: 2.5px solid #fff;
+    border-radius: 0 0 12px 12px;
+  }
+  .pip-shirt {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 44px;
+    background: #f7f8ff;
+    border-top: 3px solid var(--pink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 4px;
+  }
+  .pip-shirt-logo {
+    color: var(--accent);
+    font: 700 9px var(--font-display);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .pip-belly {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: 26px;
+    height: 16px;
+    margin: 3px 0 0;
+    border-radius: 5px;
+    background: rgba(74,85,232,0.10);
+    border: 1px solid rgba(74,85,232,0.22);
+  }
+  .pip-belly::before {
+    content: "";
+    position: absolute;
+    inset: 4px 6px;
+    border-radius: 3px;
+    background:
+      linear-gradient(var(--teal), var(--teal)) 0 0 / 6px 3px no-repeat,
+      linear-gradient(var(--teal), var(--teal)) 10px 0 / 6px 3px no-repeat,
+      linear-gradient(var(--pink), var(--pink)) 0 7px / 16px 3px no-repeat;
+  }
+  .pip-zzz {
+    display: none;
+    position: absolute;
+    right: -10px;
+    top: 2px;
+    color: var(--muted);
+    font: 700 13px var(--font-display);
+    animation: pip-zzz 1.8s ease-in-out infinite;
+    z-index: 5;
+  }
+  .pip.eating { animation: pip-eat 0.55s ease-in-out 2; }
+  .pip.eating .pip-mouth {
+    height: 10px;
+    border: 2.5px solid #fff;
+    border-radius: 50%;
+    background: #12162A;
+  }
+  .pip.playing { animation: pip-play 0.7s ease-in-out 2; }
+  .pip.sleeping { animation: pip-sleep 2.8s ease-in-out infinite; }
+  .pip.sleeping .pip-eye {
+    height: 3px;
+    top: 28px;
+    animation: none;
+    background: #dbe0ff;
+  }
+  .pip.sleeping .pip-eye::after { display: none; }
+  .pip.sleeping .pip-mouth {
+    width: 10px;
+    margin-left: -5px;
+    height: 4px;
+    border-bottom-width: 2px;
+  }
+  .pip.sleeping .pip-zzz { display: block; }
+  .pip.sad .pip-mouth {
+    top: 46px;
+    border-bottom: 0;
+    border-top: 2.5px solid #fff;
+    border-radius: 12px 12px 0 0;
+  }
+  .pip.tired .pip-eye { height: 8px; top: 26px; }
+  .tama-meters { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .tama-meter { display: grid; grid-template-columns: 68px 1fr 28px; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); }
+  .tama-meter b { font-weight: 600; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+  .tama-bar { height: 7px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .tama-bar > span { display: block; height: 100%; width: 0; border-radius: inherit; }
+  .tama-bar.hunger > span { background: var(--pink); }
+  .tama-bar.energy > span { background: var(--accent); }
+  .tama-bar.happiness > span { background: var(--teal); }
+  #tama-status {
+    min-height: 32px;
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .tama-actions { display: flex; gap: 6px; }
+  .tama-actions button {
+    flex: 1;
+    height: 34px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font: 600 12px var(--font-body);
+    cursor: pointer;
+  }
+  .tama-actions button:hover { border-color: var(--accent); color: var(--accent); }
+  .tama-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+  @keyframes pip-idle {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes pip-blink {
+    0%, 92%, 100% { transform: scaleY(1); }
+    96% { transform: scaleY(0.1); }
+  }
+  @keyframes pip-eat {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-8px) scale(1.04); }
+  }
+  @keyframes pip-play {
+    0%, 100% { transform: rotate(0) translateY(0); }
+    25% { transform: rotate(-12deg) translateY(-8px); }
+    75% { transform: rotate(12deg) translateY(-4px); }
+  }
+  @keyframes pip-sleep {
+    0%, 100% { transform: translateY(2px) scale(1); }
+    50% { transform: translateY(4px) scale(0.98); }
+  }
+  @keyframes pip-zzz {
+    0%, 100% { opacity: 0.2; transform: translateY(0); }
+    50% { opacity: 1; transform: translateY(-8px); }
+  }
+  @media (max-width: 480px) {
+    #tama-root { left: 10px; bottom: 10px; }
+  }
 </style>
 </head>
 <body>
@@ -4205,6 +4584,261 @@ scheduleMasonryLayout();
   applySavedColors();
   const colorObserver = new MutationObserver(() => scheduleApplySavedColors());
   colorObserver.observe(document.body, { childList: true, subtree: true });
+})();
+
+// ---------- Tamagotchi ----------
+(function () {
+  const TAMA_KEY = 'pelecard-toolbox-tamagotchi';
+  const pipMarkup =
+    '<div class="pip" aria-hidden="true">' +
+      '<div class="pip-antenna"></div>' +
+      '<div class="pip-hat"><div class="pip-hat-crown"><span class="pip-hat-logo">pelecard</span></div><div class="pip-hat-brim"></div></div>' +
+      '<div class="pip-body">' +
+        '<div class="pip-eye left"></div>' +
+        '<div class="pip-eye right"></div>' +
+        '<div class="pip-mouth"></div>' +
+        '<div class="pip-shirt"><span class="pip-shirt-logo">Bratan</span><div class="pip-belly"></div></div>' +
+      '</div>' +
+      '<div class="pip-zzz">z</div>' +
+    '</div>';
+
+  const root = document.createElement('div');
+  root.id = 'tama-root';
+  root.innerHTML =
+    '<button type="button" id="tama-fab" title="Open Pip" aria-label="Open Pip" aria-expanded="false" aria-controls="tama-panel"><span class="tama-fab-pip">' + pipMarkup + '</span></button>' +
+    '<div id="tama-panel" hidden>' +
+      '<div class="tama-head"><strong>Pip</strong><button type="button" id="tama-close" title="Close">×</button></div>' +
+      '<div class="tama-stage">' + pipMarkup +
+        '<div class="tama-thought" aria-live="polite">' +
+          '<span class="tama-cloud-puff tama-cloud-puff-a" aria-hidden="true"></span>' +
+          '<span class="tama-cloud-puff tama-cloud-puff-b" aria-hidden="true"></span>' +
+          '<span class="tama-cloud-puff tama-cloud-puff-c" aria-hidden="true"></span>' +
+          '<span class="tama-cloud-puff tama-cloud-puff-d" aria-hidden="true"></span>' +
+          '<span class="tama-cloud-puff tama-cloud-puff-e" aria-hidden="true"></span>' +
+          '<span class="tama-cloud-body" aria-hidden="true"></span>' +
+          '<span class="tama-thought-dot tama-thought-dot-a" aria-hidden="true"></span>' +
+          '<span class="tama-thought-dot tama-thought-dot-b" aria-hidden="true"></span>' +
+          '<p id="tama-thought-text" dir="auto"></p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="tama-meters">' +
+        '<div class="tama-meter"><span>Hunger</span><div class="tama-bar hunger"><span id="tama-hunger-bar"></span></div><b id="tama-hunger-val">0</b></div>' +
+        '<div class="tama-meter"><span>Energy</span><div class="tama-bar energy"><span id="tama-energy-bar"></span></div><b id="tama-energy-val">0</b></div>' +
+        '<div class="tama-meter"><span>Happiness</span><div class="tama-bar happiness"><span id="tama-happiness-bar"></span></div><b id="tama-happiness-val">0</b></div>' +
+      '</div>' +
+      '<p id="tama-status">Pip is waiting for you.</p>' +
+      '<div class="tama-actions">' +
+        '<button type="button" id="tama-feed">Feed</button>' +
+        '<button type="button" id="tama-play">Play</button>' +
+        '<button type="button" id="tama-sleep">Sleep</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(root);
+
+  const fab = document.getElementById('tama-fab');
+  const panel = document.getElementById('tama-panel');
+  const closeBtn = document.getElementById('tama-close');
+  const stagePip = panel.querySelector('.pip');
+  const fabPip = fab.querySelector('.pip');
+  const statusEl = document.getElementById('tama-status');
+  const feedBtn = document.getElementById('tama-feed');
+  const playBtn = document.getElementById('tama-play');
+  const sleepBtn = document.getElementById('tama-sleep');
+  const thoughtCloud = panel.querySelector('.tama-thought');
+  const thoughtText = document.getElementById('tama-thought-text');
+  const THOUGHT_PHRASES = ['reading log', 'אפשר שאלה'];
+  const THOUGHT_VISIBLE_MS = 6000;
+  const THOUGHT_CYCLE_MS = 30000;
+  let thoughtIndex = 0;
+  let thoughtCycleTimer = 0;
+  let thoughtHideTimer = 0;
+  const bars = {
+    hunger: document.getElementById('tama-hunger-bar'),
+    energy: document.getElementById('tama-energy-bar'),
+    happiness: document.getElementById('tama-happiness-bar')
+  };
+  const vals = {
+    hunger: document.getElementById('tama-hunger-val'),
+    energy: document.getElementById('tama-energy-val'),
+    happiness: document.getElementById('tama-happiness-val')
+  };
+
+  function clamp(n) { return Math.max(0, Math.min(100, Math.round(n))); }
+  function defaultState() {
+    return { hunger: 28, energy: 82, happiness: 74, sleeping: false, lastTick: Date.now(), thought: '' };
+  }
+  function loadState() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(TAMA_KEY) || 'null');
+      if (!raw || typeof raw !== 'object') return defaultState();
+      return {
+        hunger: clamp(raw.hunger),
+        energy: clamp(raw.energy),
+        happiness: clamp(raw.happiness),
+        sleeping: !!raw.sleeping,
+        lastTick: Number(raw.lastTick) || Date.now(),
+        thought: typeof raw.thought === 'string' ? raw.thought.slice(0, 80) : ''
+      };
+    } catch (e) { return defaultState(); }
+  }
+  function saveState() {
+    try { localStorage.setItem(TAMA_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  let state = loadState();
+  let actionTimer = 0;
+  let statusOverride = '';
+
+  function applyElapsed(now) {
+    const minutes = Math.max(0, now - state.lastTick) / 60000;
+    if (minutes <= 0) return;
+    if (state.sleeping) {
+      state.energy = clamp(state.energy + minutes * 10);
+      state.hunger = clamp(state.hunger + minutes * 1.2);
+      state.happiness = clamp(state.happiness - minutes * 0.3);
+      if (state.energy >= 100) state.sleeping = false;
+    } else {
+      state.hunger = clamp(state.hunger + minutes * 3.2);
+      state.energy = clamp(state.energy - minutes * 2.1);
+      state.happiness = clamp(state.happiness - minutes * 1.4);
+    }
+    state.lastTick = now;
+  }
+
+  function moodText() {
+    if (statusOverride) return statusOverride;
+    if (state.sleeping) return 'Pip is sleeping. Energy is coming back.';
+    if (state.hunger >= 75) return 'Pip is hungry. A snack would help.';
+    if (state.energy <= 25) return 'Pip is tired and needs sleep.';
+    if (state.happiness <= 30) return 'Pip feels lonely. Play a little.';
+    return 'Pip is happy to hang out with you.';
+  }
+
+  function setPipMood(el) {
+    el.classList.toggle('sleeping', state.sleeping);
+    el.classList.toggle('sad', !state.sleeping && (state.happiness <= 30 || state.hunger >= 75));
+    el.classList.toggle('tired', !state.sleeping && state.energy <= 25);
+  }
+
+  function render() {
+    bars.hunger.style.width = state.hunger + '%';
+    bars.energy.style.width = state.energy + '%';
+    bars.happiness.style.width = state.happiness + '%';
+    vals.hunger.textContent = state.hunger;
+    vals.energy.textContent = state.energy;
+    vals.happiness.textContent = state.happiness;
+    statusEl.textContent = moodText();
+    sleepBtn.textContent = state.sleeping ? 'Wake' : 'Sleep';
+    playBtn.disabled = state.sleeping || state.energy < 15;
+    setPipMood(stagePip);
+    setPipMood(fabPip);
+  }
+
+  function flashAction(cls, message) {
+    statusOverride = message;
+    stagePip.classList.remove('eating', 'playing');
+    fabPip.classList.remove('eating', 'playing');
+    void stagePip.offsetWidth;
+    stagePip.classList.add(cls);
+    fabPip.classList.add(cls);
+    if (actionTimer) clearTimeout(actionTimer);
+    actionTimer = setTimeout(() => {
+      stagePip.classList.remove('eating', 'playing');
+      fabPip.classList.remove('eating', 'playing');
+      statusOverride = '';
+      render();
+    }, 1200);
+    render();
+  }
+
+  function tick() {
+    applyElapsed(Date.now());
+    saveState();
+    render();
+  }
+
+  function hideThoughtCloud() {
+    thoughtCloud.classList.remove('visible');
+  }
+
+  function showThoughtCloud() {
+    const phrase = THOUGHT_PHRASES[thoughtIndex % THOUGHT_PHRASES.length];
+    thoughtIndex += 1;
+    thoughtText.textContent = phrase;
+    thoughtCloud.classList.remove('visible');
+    void thoughtCloud.offsetWidth;
+    thoughtCloud.classList.add('visible');
+    if (thoughtHideTimer) clearTimeout(thoughtHideTimer);
+    thoughtHideTimer = setTimeout(hideThoughtCloud, THOUGHT_VISIBLE_MS);
+  }
+
+  function stopThoughtCycle() {
+    if (thoughtCycleTimer) clearInterval(thoughtCycleTimer);
+    if (thoughtHideTimer) clearTimeout(thoughtHideTimer);
+    thoughtCycleTimer = 0;
+    thoughtHideTimer = 0;
+    hideThoughtCloud();
+  }
+
+  function startThoughtCycle() {
+    stopThoughtCycle();
+    showThoughtCloud();
+    thoughtCycleTimer = setInterval(showThoughtCloud, THOUGHT_CYCLE_MS);
+  }
+
+  function setOpen(open) {
+    panel.hidden = !open;
+    fab.setAttribute('aria-expanded', open ? 'true' : 'false');
+    fab.title = open ? 'Close Pip' : 'Open Pip';
+    if (open) startThoughtCycle();
+    else stopThoughtCycle();
+  }
+
+  fab.addEventListener('click', () => setOpen(panel.hidden));
+  closeBtn.addEventListener('click', () => setOpen(false));
+
+  feedBtn.addEventListener('click', () => {
+    tick();
+    if (state.sleeping) state.sleeping = false;
+    state.hunger = clamp(state.hunger - 26);
+    state.happiness = clamp(state.happiness + 6);
+    state.energy = clamp(state.energy + 3);
+    saveState();
+    flashAction('eating', 'Pip munches happily.');
+  });
+
+  playBtn.addEventListener('click', () => {
+    tick();
+    if (state.sleeping) {
+      statusOverride = 'Pip is asleep. Wake Pip first.';
+      render();
+      return;
+    }
+    if (state.energy < 15) {
+      statusOverride = 'Pip is too tired to play.';
+      render();
+      return;
+    }
+    state.happiness = clamp(state.happiness + 18);
+    state.energy = clamp(state.energy - 14);
+    state.hunger = clamp(state.hunger + 8);
+    saveState();
+    flashAction('playing', 'Pip bounces around the toolbox.');
+  });
+
+  sleepBtn.addEventListener('click', () => {
+    tick();
+    state.sleeping = !state.sleeping;
+    saveState();
+    statusOverride = state.sleeping ? 'Pip curls up for a nap.' : 'Pip wakes up and stretches.';
+    render();
+    setTimeout(() => { statusOverride = ''; render(); }, 1200);
+  });
+
+  applyElapsed(Date.now());
+  saveState();
+  render();
+  setInterval(tick, 5000);
 })();
 </script>
 
