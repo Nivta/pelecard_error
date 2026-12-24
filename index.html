@@ -1150,6 +1150,115 @@
   .chat-compose { display:flex; gap:7px; margin-top:8px; }
   .chat-compose input { flex:1; min-width:0; }
   .chat-note { margin-top:9px; color:var(--muted); font-size:10.5px; line-height:1.45; }
+
+  /* ---------- live color editing ---------- */
+  #color-edit-toggle {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    box-shadow: var(--shadow-sm);
+  }
+  #color-edit-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  #color-edit-toggle:active { transform: scale(0.94); }
+  #color-edit-toggle.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  body.color-edit-mode { cursor: crosshair; }
+  body.color-edit-mode .color-edit-hover {
+    outline: 2px dashed var(--accent);
+    outline-offset: 2px;
+  }
+  body.color-edit-mode .color-edit-selected {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  #color-edit-panel {
+    position: fixed;
+    z-index: 80;
+    right: 16px;
+    bottom: 16px;
+    width: min(320px, calc(100vw - 24px));
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    color: var(--text);
+  }
+  #color-edit-panel[hidden] { display: none; }
+  .color-edit-panel-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .color-edit-panel-head strong {
+    font: 700 13px var(--font-display);
+  }
+  #color-edit-target-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+    font-size: 11.5px;
+  }
+  #color-edit-close {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+  }
+  .color-edit-panel-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  #color-edit-picker {
+    width: 42px;
+    height: 36px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    cursor: pointer;
+  }
+  #color-edit-hex {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0 10px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+  #color-edit-reset {
+    height: 36px;
+    padding: 0 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: 600 12px var(--font-body);
+    cursor: pointer;
+  }
+  #color-edit-reset:hover { border-color: var(--accent); color: var(--accent); }
 </style>
 </head>
 <body>
@@ -1166,6 +1275,7 @@
           <div id="cards-menu-items"></div>
         </div>
       </div>
+      <button id="color-edit-toggle" type="button" title="Color editing mode" aria-pressed="false">🎨</button>
       <button id="theme-toggle" title="Toggle dark mode">🌙</button>
     </div>
   </div>
@@ -3817,6 +3927,285 @@ Array.from(cardsGrid.querySelectorAll(':scope > .panel[id]')).forEach(panel => {
 });
 window.addEventListener('resize', scheduleMasonryLayout);
 scheduleMasonryLayout();
+
+// ---------- Live color customization ----------
+(function () {
+  const COLOR_KEY = 'pelecard-toolbox-custom-colors';
+  const STATE_CLASSES = {
+    'color-edit-hover': 1, 'color-edit-selected': 1, 'color-edit-mode': 1,
+    dragging: 1, 'drag-over-target': 1, open: 1, active: 1, connected: 1,
+    failed: 1, mine: 1, 'card-hidden': 1, masonry: 1
+  };
+  const toggleBtn = document.getElementById('color-edit-toggle');
+  let editMode = false;
+  let selectedEl = null;
+  let hoverEl = null;
+  let savedColors = loadColors();
+  let applyFrame = 0;
+
+  const panel = document.createElement('div');
+  panel.id = 'color-edit-panel';
+  panel.setAttribute('data-color-editor', '');
+  panel.hidden = true;
+  panel.innerHTML =
+    '<div class="color-edit-panel-head">' +
+      '<strong>Color</strong>' +
+      '<span id="color-edit-target-label"></span>' +
+      '<button type="button" id="color-edit-close" title="Close">×</button>' +
+    '</div>' +
+    '<div class="color-edit-panel-row">' +
+      '<input type="color" id="color-edit-picker" value="#4a55e8" />' +
+      '<input type="text" id="color-edit-hex" maxlength="30" spellcheck="false" placeholder="#4A55E8 or red" />' +
+      '<button type="button" id="color-edit-reset">Reset</button>' +
+    '</div>';
+  document.body.appendChild(panel);
+
+  const pickerEl = document.getElementById('color-edit-picker');
+  const hexEl = document.getElementById('color-edit-hex');
+  const resetBtn = document.getElementById('color-edit-reset');
+  const closeBtn = document.getElementById('color-edit-close');
+  const targetLabel = document.getElementById('color-edit-target-label');
+
+  function loadColors() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(COLOR_KEY) || '{}');
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch (e) { return {}; }
+  }
+  function saveColors() {
+    try { localStorage.setItem(COLOR_KEY, JSON.stringify(savedColors)); } catch (e) {}
+  }
+  function isEditorChrome(node) {
+    const el = node && node.nodeType === 1 ? node : node && node.parentElement;
+    return !!(el && (el.closest('[data-color-editor]') || el.closest('#color-edit-toggle')));
+  }
+  function classKey(el) {
+    return Array.from(el.classList).filter(c => !STATE_CLASSES[c]).sort().join('.');
+  }
+  function ensureColorId(el) {
+    if (!el || el.nodeType !== 1) return null;
+    if (el.dataset.colorId) return el.dataset.colorId;
+    if (el === document.body) {
+      el.dataset.colorId = 'body';
+      return 'body';
+    }
+    if (el.id) {
+      el.dataset.colorId = 'id:' + el.id;
+      return el.dataset.colorId;
+    }
+    const parent = el.parentElement;
+    if (!parent) return null;
+    const parentId = ensureColorId(parent);
+    if (!parentId) return null;
+    const tag = el.tagName.toLowerCase();
+    const classes = classKey(el);
+    const siblings = Array.from(parent.children).filter(sib =>
+      sib.tagName === el.tagName && classKey(sib) === classes
+    );
+    el.dataset.colorId = parentId + '/' + tag + (classes ? '.' + classes : '') + '[' + siblings.indexOf(el) + ']';
+    return el.dataset.colorId;
+  }
+  function assignAllColorIds(root) {
+    const scope = root && root.nodeType === 1 ? root : document.body;
+    ensureColorId(scope);
+    scope.querySelectorAll('*').forEach(ensureColorId);
+  }
+  function findByColorId(id) {
+    if (id === 'body') return document.body;
+    if (id.indexOf('id:') === 0) {
+      const byId = document.getElementById(id.slice(3));
+      if (byId) return byId;
+    }
+    return document.querySelector('[data-color-id="' + CSS.escape(id) + '"]');
+  }
+  function normalizeHex(value) {
+    if (!value) return null;
+    let hex = String(value).trim();
+    if (hex[0] !== '#') hex = '#' + hex;
+    if (/^#[0-9a-fA-F]{3}$/.test(hex)) {
+      hex = '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3];
+    }
+    return /^#[0-9a-fA-F]{6}$/.test(hex) ? hex.toUpperCase() : null;
+  }
+  const colorNameProbe = document.createElement('span');
+  colorNameProbe.setAttribute('data-color-editor', '');
+  colorNameProbe.style.cssText = 'position:absolute;left:-9999px;top:0;';
+  document.body.appendChild(colorNameProbe);
+  function namedColorToHex(value) {
+    const name = String(value || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+    if (!name || !/^[a-z]+$/.test(name)) return null;
+    colorNameProbe.style.color = '';
+    colorNameProbe.style.color = name;
+    if (!colorNameProbe.style.color) return null;
+    return rgbToHex(getComputedStyle(colorNameProbe).color);
+  }
+  function parseColorInput(value) {
+    return normalizeHex(value) || namedColorToHex(value);
+  }
+  function rgbToHex(rgb) {
+    const m = String(rgb || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?/i);
+    if (!m) return null;
+    if (m[4] !== undefined && Number(m[4]) === 0) return null;
+    return '#' + [m[1], m[2], m[3]].map(n => Number(n).toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+  function currentHex(el) {
+    const id = ensureColorId(el);
+    if (id && savedColors[id]) return savedColors[id];
+    if (el.style.backgroundColor) {
+      const fromInline = normalizeHex(el.style.backgroundColor) || rgbToHex(el.style.backgroundColor);
+      if (fromInline) return fromInline;
+    }
+    let node = el;
+    while (node) {
+      const hex = rgbToHex(getComputedStyle(node).backgroundColor);
+      if (hex) return hex;
+      node = node.parentElement;
+    }
+    return '#FFFFFF';
+  }
+  function paint(el, hex) {
+    el.style.setProperty('background-color', hex);
+    el.style.setProperty('background-image', 'none');
+  }
+  function unpaint(el) {
+    el.style.removeProperty('background-color');
+    el.style.removeProperty('background-image');
+  }
+  function applySavedColors() {
+    assignAllColorIds(document.body);
+    Object.keys(savedColors).forEach(id => {
+      const hex = normalizeHex(savedColors[id]);
+      const el = findByColorId(id);
+      if (el && hex) paint(el, hex);
+    });
+  }
+  function scheduleApplySavedColors() {
+    if (applyFrame) cancelAnimationFrame(applyFrame);
+    applyFrame = requestAnimationFrame(() => {
+      applyFrame = 0;
+      applySavedColors();
+    });
+  }
+  function resolveTarget(node) {
+    let el = node && node.nodeType === 1 ? node : node && node.parentElement;
+    if (!el || isEditorChrome(el)) return null;
+    while (el && (el instanceof SVGElement || el.tagName === 'svg')) el = el.parentElement;
+    if (!el || el === document.documentElement) return document.body;
+    if (el === document.body || el === document.head) return document.body;
+    return el;
+  }
+  function describeTarget(el) {
+    if (el === document.body) return 'Page background';
+    if (el.id) return '#' + el.id;
+    const cls = classKey(el);
+    return el.tagName.toLowerCase() + (cls ? '.' + cls.split('.')[0] : '');
+  }
+  function clearHover() {
+    if (hoverEl) hoverEl.classList.remove('color-edit-hover');
+    hoverEl = null;
+  }
+  function clearSelected() {
+    if (selectedEl) selectedEl.classList.remove('color-edit-selected');
+    selectedEl = null;
+    panel.hidden = true;
+  }
+  function syncPicker(el) {
+    const hex = currentHex(el);
+    pickerEl.value = hex;
+    hexEl.value = hex;
+    targetLabel.textContent = describeTarget(el);
+  }
+  function selectElement(el) {
+    if (!el) return;
+    if (selectedEl && selectedEl !== el) selectedEl.classList.remove('color-edit-selected');
+    selectedEl = el;
+    selectedEl.classList.add('color-edit-selected');
+    selectedEl.classList.remove('color-edit-hover');
+    panel.hidden = false;
+    syncPicker(el);
+  }
+  function applyColorToSelected(hex, keepInput) {
+    if (!selectedEl) return;
+    const id = ensureColorId(selectedEl);
+    if (!id) return;
+    paint(selectedEl, hex);
+    savedColors[id] = hex;
+    saveColors();
+    pickerEl.value = hex;
+    if (!keepInput) hexEl.value = hex;
+  }
+  function setEditMode(on) {
+    editMode = !!on;
+    document.body.classList.toggle('color-edit-mode', editMode);
+    toggleBtn.classList.toggle('active', editMode);
+    toggleBtn.setAttribute('aria-pressed', editMode ? 'true' : 'false');
+    toggleBtn.title = editMode ? 'Exit color editing mode' : 'Color editing mode';
+    if (!editMode) {
+      clearHover();
+      clearSelected();
+    }
+  }
+
+  toggleBtn.addEventListener('click', () => setEditMode(!editMode));
+  closeBtn.addEventListener('click', () => clearSelected());
+  pickerEl.addEventListener('input', () => {
+    const hex = normalizeHex(pickerEl.value);
+    if (hex) applyColorToSelected(hex);
+  });
+  hexEl.addEventListener('input', () => {
+    const hex = parseColorInput(hexEl.value);
+    if (hex) applyColorToSelected(hex, true);
+  });
+  hexEl.addEventListener('blur', () => {
+    if (selectedEl) syncPicker(selectedEl);
+  });
+  resetBtn.addEventListener('click', () => {
+    if (!selectedEl) return;
+    const id = ensureColorId(selectedEl);
+    unpaint(selectedEl);
+    if (id && savedColors[id]) {
+      delete savedColors[id];
+      saveColors();
+    }
+    syncPicker(selectedEl);
+  });
+
+  function blockEditEvent(e) {
+    if (!editMode || isEditorChrome(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+  }
+  document.addEventListener('pointerdown', blockEditEvent, true);
+  document.addEventListener('mousedown', blockEditEvent, true);
+  document.addEventListener('click', (e) => {
+    if (!editMode || isEditorChrome(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    selectElement(resolveTarget(e.target));
+  }, true);
+  document.addEventListener('mouseover', (e) => {
+    if (!editMode) return;
+    const el = resolveTarget(e.target);
+    if (!el || el === hoverEl || el === selectedEl) return;
+    clearHover();
+    hoverEl = el;
+    hoverEl.classList.add('color-edit-hover');
+  }, true);
+  document.addEventListener('mouseout', (e) => {
+    if (!editMode || !hoverEl) return;
+    if (e.target === hoverEl || hoverEl.contains(e.target)) {
+      const next = resolveTarget(e.relatedTarget);
+      if (next === hoverEl) return;
+      clearHover();
+    }
+  }, true);
+
+  applySavedColors();
+  const colorObserver = new MutationObserver(() => scheduleApplySavedColors());
+  colorObserver.observe(document.body, { childList: true, subtree: true });
+})();
 </script>
 
 </body>
